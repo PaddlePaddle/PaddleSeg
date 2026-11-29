@@ -86,6 +86,7 @@ The model zoo includes our self developded high accuracy model PP-Matting and li
 * [Full development](docs/full_develop_en.md)
 * [Human matting android deployment](deploy/human_matting_android_demo/README.md)
 * [Human matting .NET deployment](https://gitee.com/raoyutian/PaddleSegSharp)
+* [PP-MattingV2 on AMD XDNA2 in OBS Studio](https://github.com/varyagnord/obs-backgroundremoval/tree/main/xdna2) (community Linux deployment)
 * [Dataset preparation](docs/data_prepare_en.md)
 * AI Studio tutorials
   * [The Matting tutorial of PaddleSeg](https://aistudio.baidu.com/aistudio/projectdetail/3876411?contributionType=1)
