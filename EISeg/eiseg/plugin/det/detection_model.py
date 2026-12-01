@@ -954,6 +954,20 @@ def load_predictor(model_dir,
     return predictor, config
 
 
+# Preprocess op types are read from the model's infer_cfg.yml, which is supplied
+# by whoever shares the model directory. Resolving them with eval() would run
+# arbitrary Python from that file (CWE-95). Keep an explicit allow-list of the
+# transforms that EISeg actually ships instead.
+PREPROCESS_OPS = {
+    'Resize': Resize,
+    'NormalizeImage': NormalizeImage,
+    'Permute': Permute,
+    'PadStride': PadStride,
+    'LetterBoxResize': LetterBoxResize,
+    'Pad': Pad,
+}
+
+
 class Detector(object):
     """
     Args:
@@ -1023,7 +1037,12 @@ class Detector(object):
         for op_info in self.pred_config.preprocess_infos:
             new_op_info = op_info.copy()
             op_type = new_op_info.pop('type')
-            preprocess_ops.append(eval(op_type)(**new_op_info))
+            op_cls = PREPROCESS_OPS.get(op_type)
+            if op_cls is None:
+                raise ValueError(
+                    "Unsupported preprocess type in infer_cfg.yml: {!r}".format(
+                        op_type))
+            preprocess_ops.append(op_cls(**new_op_info))
 
         input_im_lst = []
         input_im_info_lst = []
