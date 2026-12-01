@@ -59,13 +59,46 @@ class uncompressor:
             lasttime = time.time()
             sys.stdout.flush()
 
+    @staticmethod
+    def _is_safe_tar_member(member, extrapath):
+        """Check that extracting *member* cannot escape *extrapath*.
+
+        Reject absolute paths, ``..`` traversal, symlinks/hardlinks that point
+        outside the target directory, and special files (CVE-2007-4559).
+        """
+        base = os.path.realpath(extrapath)
+        target = os.path.realpath(os.path.join(extrapath, member.name))
+        try:
+            if os.path.commonpath([base, target]) != base:
+                return False
+        except ValueError:
+            return False
+        if member.issym() or member.islnk():
+            link_target = os.path.realpath(
+                os.path.join(os.path.dirname(target), member.linkname))
+            try:
+                if os.path.commonpath([base, link_target]) != base:
+                    return False
+            except ValueError:
+                return False
+        elif not (member.isfile() or member.isdir()):
+            return False
+        return True
+
     def _uncompress_file_tar(self, filepath, extrapath, mode="r:gz"):
         files = tarfile.open(filepath, mode)
         filelist = files.getnames()
         total_num = len(filelist)
         rootpath = filelist[0]
         for index, file in enumerate(filelist):
-            files.extract(file, extrapath)
+            member = files.getmember(file)
+            if not self._is_safe_tar_member(member, extrapath):
+                raise RuntimeError(
+                    "Refusing to extract unsafe tar member: %s" % file)
+            try:
+                files.extract(member, extrapath, filter="data")
+            except TypeError:  # Python < 3.12 has no filter kwarg; custom check above applies
+                files.extract(member, extrapath)
             yield total_num, index, rootpath
         files.close()
         yield total_num, index, rootpath
